@@ -3,15 +3,18 @@ import { Router } from "express";
 import prisma from "../lib/prisma.js";
 import validate from "../middleware/validate.js";
 import HttpError from "../utils/HttpError.js";
-import { registerSchema } from "../validation/authSchemas.js";
+import { signToken } from "../utils/token.js";
+import { loginSchema, registerSchema } from "../validation/authSchemas.js";
 
 const router = Router();
 const SALT_ROUNDS = 10;
+// Compared against when the email is unknown, so a wrong email takes as long as a wrong password.
+const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", SALT_ROUNDS);
 
 // Only these fields are ever sent back. The password hash never leaves the server.
 export const publicUser = { id: true, email: true, createdAt: true };
 
-// POST /api/auth/register - create a new account.
+// POST /api/auth/register - create a new account and log it in.
 router.post("/register", validate(registerSchema), async (req, res) => {
   const { email, password } = req.body;
 
@@ -24,7 +27,21 @@ router.post("/register", validate(registerSchema), async (req, res) => {
     select: publicUser,
   });
 
-  res.status(201).json({ success: true, data: { user } });
+  res.status(201).json({ success: true, data: { user, token: signToken(user) } });
+});
+
+// POST /api/auth/login - check the password against the saved hash and return a token.
+router.post("/login", validate(loginSchema), async (req, res) => {
+  const { email, password } = req.body;
+
+  const found = await prisma.user.findUnique({ where: { email } });
+  const passwordOk = await bcrypt.compare(password, found?.passwordHash ?? DUMMY_HASH);
+
+  // Same message for an unknown email and a wrong password, so accounts can't be guessed.
+  if (!found || !passwordOk) throw new HttpError(401, "Email or password is incorrect.");
+
+  const user = { id: found.id, email: found.email, createdAt: found.createdAt };
+  res.json({ success: true, data: { user, token: signToken(user) } });
 });
 
 export default router;
