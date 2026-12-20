@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../context/SettingsContext";
 import { useLibrary } from "../library/LibraryContext";
 import { fetchNews } from "../library/steamDeals";
@@ -19,6 +20,7 @@ const PRIORITY = { playing: 0, wishlist: 1, backlog: 2, completed: 3 };
 export default function NewsFeed() {
   const { games } = useLibrary();
   const { settings, loaded } = useSettings();
+  const { token } = useAuth();
 
   // News for Steam-linked games, favoring what you're playing and wishlisting
   const tracked = useMemo(
@@ -48,7 +50,7 @@ export default function NewsFeed() {
       else setLoading(true);
       setError("");
       try {
-        setItems(await fetchNews(tracked, 2, settings.englishOnly));
+        setItems(await fetchNews(tracked, 2, settings.englishOnly, token));
       } catch (e) {
         setError("Couldn't load news from Steam. Pull down to try again.");
       } finally {
@@ -56,7 +58,7 @@ export default function NewsFeed() {
         setRefreshing(false);
       }
     },
-    [idsKey, settings.englishOnly, loaded],
+    [idsKey, settings.englishOnly, loaded, token],
   );
 
   useEffect(() => {

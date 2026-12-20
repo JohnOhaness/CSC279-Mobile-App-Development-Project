@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "../context/AuthContext";
 import { browseSteam } from "../library/steam";
 import { colors } from "../theme/colors";
 import AppButton from "./AppButton";
@@ -28,6 +29,7 @@ function mergeUnique(existing, incoming) {
 // onPick(item) is called with { appId, name, image } when a game is tapped.
 export default function SteamBrowser({ initialTerm = "", onPick, onBack }) {
   const insets = useSafeAreaInsets();
+  const { token } = useAuth();
 
   const [term, setTerm] = useState(initialTerm);
   const [activeTerm, setActiveTerm] = useState(initialTerm.trim());
@@ -48,7 +50,7 @@ export default function SteamBrowser({ initialTerm = "", onPick, onBack }) {
     setError("");
 
     try {
-      const page = await browseSteam({ term: searchTerm, start });
+      const page = await browseSteam({ term: searchTerm, start, token });
       if (id !== requestId.current) return;
       setItems((prev) =>
         isFirstPage ? page.items : mergeUnique(prev, page.items),

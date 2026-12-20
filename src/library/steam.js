@@ -1,21 +1,8 @@
-// Talks to the public Steam store. No API key needed.
-// Both endpoints below are unofficial, so Valve could change them at any time.
-const RESULTS_URL = "https://store.steampowered.com/search/results/"; // paginated list
-const SUGGEST_URL = "https://store.steampowered.com/api/storesearch/"; // quick title search (~10 results)
-
-async function fetchJson(url) {
-  // Give up after 8 seconds instead of hanging forever
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
-  try {
-    const response = await fetch(url, { signal: controller.signal });
-    if (!response.ok)
-      throw new Error(`Steam responded with ${response.status}`);
-    return await response.json();
-  } finally {
-    clearTimeout(timer);
-  }
-}
+// Searches the Steam store. Requests go through our own API (/api/steam/...), because
+// Steam doesn't allow browsers to call it directly (no CORS headers), so the web build
+// could never show Steam games. The API returns Steam's JSON unchanged.
+// Steam's endpoints are unofficial, so Valve could change them at any time.
+import { apiRequest } from "../api/client";
 
 // The paginated list gives us a name and an image URL, and the app id is inside that URL
 function appIdFromImage(url) {
@@ -24,12 +11,10 @@ function appIdFromImage(url) {
 }
 
 // Fallback: the quick title search (first page only)
-export async function searchSteamGames(term) {
+export async function searchSteamGames(term, token) {
   const query = term.trim();
   if (query.length === 0) return [];
-  const data = await fetchJson(
-    `${SUGGEST_URL}?term=${encodeURIComponent(query)}&l=english&cc=us`,
-  );
+  const data = await apiRequest("/steam/suggest", { token, query: { term: query } });
   const items = Array.isArray(data.items) ? data.items : [];
   return items.map((item) => ({
     appId: String(item.id),
@@ -42,25 +27,13 @@ export async function searchSteamGames(term) {
 //   term empty  -> Steam's top sellers
 //   term typed  -> matching games
 //   start       -> how many results to skip (0 for the first page)
+//   token       -> the logged-in user's token (the API route is protected)
 // Returns { items, nextStart, hasMore }.
-export async function browseSteam({ term = "", start = 0 } = {}) {
+export async function browseSteam({ term = "", start = 0, token } = {}) {
   const query = term.trim();
-  const params = [
-    "json=1",
-    `start=${start}`,
-    "count=50",
-    "category1=998",
-    "l=english",
-    "cc=us",
-  ];
-  params.push(
-    query.length > 0
-      ? `term=${encodeURIComponent(query)}`
-      : "filter=topsellers",
-  );
 
   try {
-    const data = await fetchJson(`${RESULTS_URL}?${params.join("&")}`);
+    const data = await apiRequest("/steam/search", { token, query: { term: query, start } });
     const raw = Array.isArray(data.items) ? data.items : [];
 
     // Steam sometimes answers with an empty list when it doesn't like the request
@@ -83,7 +56,7 @@ export async function browseSteam({ term = "", start = 0 } = {}) {
   } catch (error) {
     // Fall back to the quick title search so typing a title still works
     if (query.length === 0 || start > 0) throw error;
-    const items = await searchSteamGames(query);
+    const items = await searchSteamGames(query, token);
     return { items, nextStart: items.length, hasMore: false };
   }
 }

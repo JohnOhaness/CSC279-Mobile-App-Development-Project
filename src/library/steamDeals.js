@@ -1,26 +1,12 @@
-// Prices and news from Steam. No API key needed.
+// Prices and news from Steam, fetched through our own API (/api/steam/...) because
+// Steam doesn't allow browsers to call it directly. The API returns Steam's JSON unchanged.
 // These are public endpoints that Valve can change or rate-limit, so every call is wrapped for errors.
-const STORE_API = "https://store.steampowered.com/api/appdetails";
-const NEWS_API = "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/";
-
-async function fetchJson(url) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
-  try {
-    const response = await fetch(url, { signal: controller.signal });
-    if (!response.ok)
-      throw new Error(`Steam responded with ${response.status}`);
-    return await response.json();
-  } finally {
-    clearTimeout(timer);
-  }
-}
+import { apiRequest } from "../api/client";
 
 // ---------- Prices ----------
 
-async function fetchPriceBatch(ids, cc) {
-  const url = `${STORE_API}?appids=${ids.join(",")}&filters=price_overview&cc=${cc}`;
-  const data = await fetchJson(url);
+async function fetchPriceBatch(ids, cc, token) {
+  const data = await apiRequest("/steam/prices", { token, query: { appids: ids.join(","), cc } });
   const result = {};
 
   for (const id of ids) {
@@ -47,19 +33,19 @@ async function fetchPriceBatch(ids, cc) {
 }
 
 // appIds: array of Steam app id strings. Returns { [appId]: priceInfo }.
-export async function fetchPrices(appIds, cc = "us") {
+export async function fetchPrices(appIds, cc = "us", token) {
   const prices = {};
   let failures = 0;
 
   for (let i = 0; i < appIds.length; i += 50) {
     const chunk = appIds.slice(i, i + 50);
     try {
-      Object.assign(prices, await fetchPriceBatch(chunk, cc));
+      Object.assign(prices, await fetchPriceBatch(chunk, cc, token));
     } catch (e) {
       // If Steam refuses the batch, fall back to one request per game
       for (const id of chunk) {
         try {
-          Object.assign(prices, await fetchPriceBatch([id], cc));
+          Object.assign(prices, await fetchPriceBatch([id], cc, token));
         } catch (e2) {
           failures += 1;
         }
@@ -126,12 +112,14 @@ function isLikelyEnglish(text) {
 }
 
 // games: [{ appId, title }]. Returns English news items from all of them, newest first.
-export async function fetchNews(games, perGame = 2, englishOnly = true) {
+export async function fetchNews(games, perGame = 2, englishOnly = true, token) {
   const settled = await Promise.allSettled(
     games.map(async (game) => {
       // Ask for extra items, since some will be dropped by the English filter
-      const url = `${NEWS_API}?appid=${game.appId}&count=${perGame * 4}&maxlength=300`;
-      const data = await fetchJson(url);
+      const data = await apiRequest("/steam/news", {
+        token,
+        query: { appid: game.appId, count: perGame * 4 },
+      });
       const items =
         data && data.appnews && data.appnews.newsitems
           ? data.appnews.newsitems

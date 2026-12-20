@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../context/SettingsContext";
 import { useLibrary } from "../library/LibraryContext";
 import { fetchPrices } from "../library/steamDeals";
@@ -39,6 +40,7 @@ function PriceBlock({ price }) {
 export default function DealsList() {
   const { games } = useLibrary();
   const { settings, loaded } = useSettings();
+  const { token } = useAuth();
 
   const wishlist = useMemo(
     () => games.filter((g) => g.status === "wishlist" && g.steamAppId),
@@ -66,7 +68,7 @@ export default function DealsList() {
       else setLoading(true);
       setError("");
       try {
-        setPrices(await fetchPrices(ids, settings.region));
+        setPrices(await fetchPrices(ids, settings.region, token));
       } catch (e) {
         setError("Couldn't load prices from Steam. Pull down to try again.");
       } finally {
@@ -74,7 +76,7 @@ export default function DealsList() {
         setRefreshing(false);
       }
     },
-    [idsKey, settings.region, loaded],
+    [idsKey, settings.region, loaded, token],
   );
 
   useEffect(() => {

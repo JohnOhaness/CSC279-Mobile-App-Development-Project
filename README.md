@@ -52,7 +52,7 @@ GameLibrarian/
 │   ├── src/
 │   │   ├── server.js         Starts the server (checks DB and JWT secret)
 │   │   ├── app.js            Express app, routes and middleware
-│   │   ├── routes/           authRoutes.js, gameRoutes.js
+│   │   ├── routes/           authRoutes.js, gameRoutes.js, steamRoutes.js
 │   │   ├── middleware/       requireAuth.js, validate.js, errorHandler.js, notFound.js
 │   │   ├── validation/       Zod schemas
 │   │   ├── lib/prisma.js     Shared Prisma Client
@@ -223,10 +223,15 @@ Every response uses the same JSON shape:
 | POST | `/games` | **Bearer token** | `{ title, platform?, status?, notes?, coverUrl?, steamAppId?, hoursPlayed?, allAchievements? }` | `201 { game }` | `400` invalid input, `401`, `409` you already have this title |
 | PUT | `/games/:id` | **Bearer token** | Any of the fields above (at least one) | `200 { game }` | `400`, `401`, `404` not found or not yours, `409` duplicate title |
 | DELETE | `/games/:id` | **Bearer token** | | `200 { id }` | `400`, `401`, `404` not found or not yours |
+| GET | `/steam/search` | **Bearer token** | Query: `?term=<text>&start=<n>` (empty term = top sellers) | `200` Steam search results | `400`, `401`, `502` Steam unavailable |
+| GET | `/steam/suggest` | **Bearer token** | Query: `?term=<text>` | `200` Steam quick search | `400`, `401`, `502` |
+| GET | `/steam/prices` | **Bearer token** | Query: `?appids=<id,id,...>&cc=<country>` (up to 50 ids) | `200` Steam prices | `400`, `401`, `502` |
+| GET | `/steam/news` | **Bearer token** | Query: `?appid=<id>&count=<1-20>` | `200` Steam news posts | `400`, `401`, `502` |
 
 - `status` is one of `backlog`, `playing`, `completed`, `dropped`, `wishlist`.
 - Protected routes need the header `Authorization: Bearer <token>`, using the token returned by register or login.
 - `user` objects contain only `id`, `email` and `createdAt`. Password hashes are never returned.
+- The `/steam/*` routes fetch from Steam's public store and news endpoints on the server. Steam doesn't send CORS headers, so a browser (the Expo web build) can't call it directly. Only those fixed Steam URLs can be reached, so the routes aren't an open proxy.
 - Malformed JSON returns `400`, unknown routes return `404`, and unexpected errors return `500` with a general message. The details are only logged on the server.
 
 **Validation (Zod):** each route validates its body, query or URL params with the schemas in `backend/src/validation/`, using the `validate()` middleware. Fields that aren't in a schema are dropped, so a client can't set `userId` or `id`. Examples of the rules: the title is required (1–200 characters), hours played must be a number from 0 to 100000, the cover must be a valid URL, and a new password must have 8–72 characters with a number and a symbol.
@@ -385,7 +390,7 @@ flowchart TD
 - **No password reset or email verification.**
 - **Search in the app** filters the list already loaded from the API, so results appear instantly while typing. The server-side `?search=` and `?status=` filters exist but the Library screen doesn't use them.
 - **No pagination:** the whole library loads in one request, which is fine for personal libraries but not for very large ones.
-- **News and Deals** use Steam's public endpoints and depend on Steam being available.
+- **Steam search, News and Deals** use Steam's unofficial public endpoints (through the backend), so they depend on Steam being available and could break if Valve changes them.
 - **Web build:** the token is stored in the browser's local storage, because SecureStore is native only. The web build was used for development; the target is the mobile app.
 - **Local backend only:** the API isn't deployed, so the phone must be on the same network as the computer running it.
 
