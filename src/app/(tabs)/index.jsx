@@ -38,7 +38,7 @@ function Section({ title, children, onAction }) {
 
 export default function Home() {
   const router = useRouter();
-  const { games, loaded } = useLibrary();
+  const { games, loaded, loading, error, refresh } = useLibrary();
 
   const stats = useMemo(() => {
     const count = (status) => games.filter((g) => g.status === status).length;
@@ -67,7 +67,19 @@ export default function Home() {
   if (!loaded) {
     return (
       <AppScreen centered>
-        <ActivityIndicator color={colors.primary} />
+        {error ? (
+          <>
+            <Text style={styles.emptyTitle}>Couldn't load your games</Text>
+            <Text style={styles.emptyText}>{error}</Text>
+            <AppButton
+              text={loading ? "Retrying..." : "Try again"}
+              disabled={loading}
+              onPress={refresh}
+            />
+          </>
+        ) : (
+          <ActivityIndicator color={colors.primary} />
+        )}
       </AppScreen>
     );
   }

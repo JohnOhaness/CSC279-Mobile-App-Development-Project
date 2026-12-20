@@ -46,6 +46,7 @@ export default function GameFormModal({
   const [allAchievements, setAllAchievements] = useState(false);
   const [error, setError] = useState("");
   const [browsing, setBrowsing] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
@@ -69,7 +70,8 @@ export default function GameFormModal({
     setBrowsing(false);
   }
 
-  function handleSave() {
+  async function handleSave() {
+    if (saving) return;
     if (title.trim().length === 0) {
       setError("Please enter a title.");
       return;
@@ -84,16 +86,25 @@ export default function GameFormModal({
       setError("Enter zero or a positive number of hours, such as 2.5.");
       return;
     }
-    onSave({
-      hoursPlayed,
-      allAchievements: status === "completed" && allAchievements,
-      title: title.trim(),
-      platform,
-      notes: notes.trim(),
-      status,
-      coverUrl,
-      steamAppId,
-    });
+    setError("");
+    setSaving(true);
+    try {
+      await onSave({
+        hoursPlayed,
+        allAchievements: status === "completed" && allAchievements,
+        title: title.trim(),
+        platform,
+        notes: notes.trim(),
+        status,
+        coverUrl,
+        steamAppId,
+      });
+    } catch (e) {
+      // e.g. a duplicate title or a lost connection: keep the form open with the message.
+      setError(e.message || "Could not save this game. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -179,7 +190,8 @@ export default function GameFormModal({
             {error.length > 0 && <Text style={styles.error}>{error}</Text>}
 
             <AppButton
-              text="Save"
+              text={saving ? "Saving..." : "Save"}
+              disabled={saving}
               onPress={handleSave}
               style={styles.saveButton}
             />

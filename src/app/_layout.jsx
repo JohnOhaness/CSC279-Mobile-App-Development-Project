@@ -4,16 +4,16 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { SettingsProvider, useSettings } from "../context/SettingsContext";
-import { LibraryProvider, useLibrary } from "../library/LibraryContext";
+import { LibraryProvider } from "../library/LibraryContext";
 import { DEMO_EMAIL } from "../library/accounts";
 import { colors } from "../theme/colors";
 
 function RootNavigator() {
   const { isLoggedIn, loaded, error } = useAuth();
   const settings = useSettings();
-  const library = useLibrary();
-  const storageError = error || settings.error || library.error;
-  if (!loaded || !settings.loaded || !library.loaded) {
+  // Games load from the API inside each screen, which shows its own loading and error states.
+  const storageError = error || settings.error;
+  if (!loaded || !settings.loaded) {
     return <AppScreen centered>{storageError ? <Text>{storageError}</Text> : <ActivityIndicator color={colors.primary} />}</AppScreen>;
   }
 
@@ -46,12 +46,13 @@ function RootNavigator() {
 }
 
 function AccountLayout() {
-  const { email } = useAuth();
+  const { email, user } = useAuth();
   // Keep the original demo account's existing device data.
   const suffix = email === DEMO_EMAIL ? "" : ":" + email;
   return (
     <SettingsProvider key={email} storageKey={"appSettings" + suffix}>
-      <LibraryProvider storageKey={"gameLibrary" + suffix}>
+      {/* key: switching accounts starts a fresh library state for the new user */}
+      <LibraryProvider key={user?.id ?? "guest"}>
         <StatusBar style="dark" />
         <RootNavigator />
       </LibraryProvider>

@@ -1,153 +1,105 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useReducer,
-  useState,
-} from "react";
-import { loadLibrary, saveLibrary } from "./storage";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
-export const STATUSES = [
-  "backlog",
-  "playing",
-  "completed",
-  "dropped",
-  "wishlist",
-];
+import * as gamesApi from "../api/games";
+import { useAuth } from "../context/AuthContext";
 
-const makeId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+export const STATUSES = ["backlog", "playing", "completed", "dropped", "wishlist"];
 
-function withProgress(game) {
-  const completed = game.status === "completed";
+// API game -> the shape the screens already use (timestamps as numbers, Steam id as text).
+function fromApi(game) {
   return {
     ...game,
-    completedAt: completed ? (game.completedAt ?? Date.now()) : null,
-    allAchievements: completed && game.allAchievements === true,
+    steamAppId: game.steamAppId == null ? null : String(game.steamAppId),
+    addedAt: Date.parse(game.createdAt),
+    completedAt: game.completedAt ? Date.parse(game.completedAt) : null,
   };
 }
 
-function reducer(state, action) {
-  switch (action.type) {
-    case "LOAD":
-      return { ...action.library, loaded: true };
-
-    case "ADD_GAME": {
-      const game = {
-        id: makeId(),
-        title: "",
-        platform: "",
-        status: "backlog",
-        categories: [],
-        rating: null,
-        notes: "",
-        coverUrl: null,
-        hoursPlayed: null,
-        addedAt: Date.now(),
-        completedAt: null,
-        ...action.game,
-      };
-      return { ...state, games: [withProgress(game), ...state.games] };
-    }
-
-    case "UPDATE_GAME":
-      return {
-        ...state,
-        games: state.games.map((g) =>
-          g.id === action.id ? withProgress({ ...g, ...action.changes }) : g,
-        ),
-      };
-
-    case "DELETE_GAME":
-      return { ...state, games: state.games.filter((g) => g.id !== action.id) };
-
-    case "ADD_CATEGORY":
-      return {
-        ...state,
-        categories: [
-          ...state.categories,
-          { id: makeId(), name: action.name, color: action.color || "#888888" },
-        ],
-      };
-
-    case "DELETE_CATEGORY":
-      return {
-        ...state,
-        categories: state.categories.filter((c) => c.id !== action.id),
-        games: state.games.map((g) => ({
-          ...g,
-          categories: g.categories.filter((cid) => cid !== action.id),
-        })),
-      };
-
-    default:
-      return state;
-  }
+// Form data -> the fields the API accepts. The server works out completedAt itself.
+function toApi(data) {
+  const body = { ...data };
+  if ("steamAppId" in body) body.steamAppId = body.steamAppId ? Number(body.steamAppId) : null;
+  return body;
 }
 
 const LibraryContext = createContext(null);
 
-export function LibraryProvider({ children, storageKey }) {
-  const [state, dispatch] = useReducer(
-    (previous, action) => {
-      const next = reducer(previous, action);
-      return action.type === "LOAD" ? next : { ...next, changed: true };
-    },
-    {
-      version: 2,
-      games: [],
-      categories: [],
-      loaded: false,
-    },
-  );
+// Shares the logged-in user's games (loaded from the API) with every screen, so a change
+// made in the Library tab shows up straight away on Home, Profile, News and Deals.
+export function LibraryProvider({ children }) {
+  const { token, logout } = useAuth();
+  const [games, setGames] = useState([]);
+  const [loaded, setLoaded] = useState(false); // true after the first successful load
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let active = true;
-    loadLibrary(storageKey)
-      .then((library) => {
-        if (active) dispatch({ type: "LOAD", library });
-      })
-      .catch(() => {
-        if (active)
-          setError("Could not read your library. Reopen the app to retry.");
-      });
-    return () => {
-      active = false;
-    };
-  }, [storageKey]);
+  const refresh = useCallback(async () => {
+    if (!token) {
+      setGames([]);
+      return;
+    }
+    setLoading(true);
+    setError("");
+    try {
+      const data = await gamesApi.fetchGames(token);
+      setGames(data.games.map(fromApi));
+      setLoaded(true);
+    } catch (e) {
+      if (e.status === 401) logout(); // token expired: back to the login screen
+      else setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [token, logout]);
 
   useEffect(() => {
-    if (!state.changed) return;
-    let active = true;
-    const { version, games, categories } = state;
-    saveLibrary(storageKey, { version, games, categories })
-      .then(() => {
-        if (active) setError("");
-      })
-      .catch(() => {
-        if (active) setError("Could not save your library on this device.");
-      });
-    return () => {
-      active = false;
-    };
-  }, [state, storageKey]);
+    refresh();
+  }, [refresh]);
 
-  const actions = {
-    addGame: (game) => dispatch({ type: "ADD_GAME", game }),
-    updateGame: (id, changes) => dispatch({ type: "UPDATE_GAME", id, changes }),
-    setStatus: (id, status) =>
-      dispatch({ type: "UPDATE_GAME", id, changes: { status } }),
-    deleteGame: (id) => dispatch({ type: "DELETE_GAME", id }),
-    addCategory: (name, color) =>
-      dispatch({ type: "ADD_CATEGORY", name, color }),
-    deleteCategory: (id) => dispatch({ type: "DELETE_CATEGORY", id }),
+  // Runs one API call. A 401 logs out; a 404 means the game is gone, so reload the list.
+  // The error is re-thrown so the screen can show its message.
+  async function call(request) {
+    try {
+      return await request();
+    } catch (e) {
+      if (e.status === 401) logout();
+      if (e.status === 404) refresh();
+      throw e;
+    }
+  }
+
+  async function addGame(data) {
+    const { game } = await call(() => gamesApi.createGame(token, toApi(data)));
+    const added = fromApi(game);
+    setGames((prev) => [added, ...prev]);
+    return added;
+  }
+
+  async function updateGame(id, changes) {
+    const { game } = await call(() => gamesApi.updateGame(token, id, toApi(changes)));
+    const updated = fromApi(game);
+    setGames((prev) => prev.map((g) => (g.id === id ? updated : g)));
+    return updated;
+  }
+
+  async function deleteGame(id) {
+    await call(() => gamesApi.deleteGame(token, id));
+    setGames((prev) => prev.filter((g) => g.id !== id));
+  }
+
+  const value = {
+    games,
+    loaded,
+    loading,
+    error,
+    refresh,
+    addGame,
+    updateGame,
+    deleteGame,
+    setStatus: (id, status) => updateGame(id, { status }),
   };
 
-  return (
-    <LibraryContext.Provider value={{ ...state, error, ...actions }}>
-      {children}
-    </LibraryContext.Provider>
-  );
+  return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
 }
 
 export function useLibrary() {
