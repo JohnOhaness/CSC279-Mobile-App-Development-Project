@@ -4,8 +4,10 @@ import AppButton from "../components/AppButton";
 import AppScreen from "../components/AppScreen";
 import AppTextInput from "../components/AppTextInput";
 import { useAuth } from "../context/AuthContext";
-import { passwordHint } from "../library/accounts";
 import { colors } from "../theme/colors";
+
+// The same rules the API checks with Zod when registering.
+const passwordHint = "Use at least 8 characters, including a number and a symbol.";
 
 export default function LoginScreen() {
   const { login, register } = useAuth();

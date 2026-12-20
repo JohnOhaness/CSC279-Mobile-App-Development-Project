@@ -5,7 +5,6 @@ import { StatusBar } from "expo-status-bar";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { SettingsProvider, useSettings } from "../context/SettingsContext";
 import { LibraryProvider } from "../library/LibraryContext";
-import { DEMO_EMAIL } from "../library/accounts";
 import { colors } from "../theme/colors";
 
 function RootNavigator() {
@@ -47,10 +46,9 @@ function RootNavigator() {
 
 function AccountLayout() {
   const { email, user } = useAuth();
-  // Keep the original demo account's existing device data.
-  const suffix = email === DEMO_EMAIL ? "" : ":" + email;
   return (
-    <SettingsProvider key={email} storageKey={"appSettings" + suffix}>
+    // Settings are device preferences (region, news language...), kept per account in local storage.
+    <SettingsProvider key={email} storageKey={"appSettings:" + email}>
       {/* key: switching accounts starts a fresh library state for the new user */}
       <LibraryProvider key={user?.id ?? "guest"}>
         <StatusBar style="dark" />
