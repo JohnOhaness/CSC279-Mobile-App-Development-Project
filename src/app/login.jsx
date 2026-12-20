@@ -9,6 +9,24 @@ import { colors } from "../theme/colors";
 // The same rules the API checks with Zod when registering.
 const passwordHint = "Use at least 8 characters, including a number and a symbol.";
 
+// Quick checks before contacting the server, so mistakes are shown instantly.
+// The API validates everything again, so these are only for a faster, clearer message.
+function checkForm({ creating, email, password, confirmation }) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return "Enter a valid email address.";
+  if (!password) return "Enter your password.";
+  if (!creating) return "";
+  const length = Array.from(password).length;
+  if (length < 8) {
+    const missing = 8 - length;
+    return `Add ${missing} more ${missing === 1 ? "character" : "characters"} to your password.`;
+  }
+  if (length > 72) return "Use at most 72 characters for your password.";
+  if (!/\p{N}/u.test(password)) return "Add a number to your password.";
+  if (!/[\p{P}\p{S}]/u.test(password)) return "Add a symbol such as ! or # to your password.";
+  if (password !== confirmation) return "Your passwords do not match.";
+  return "";
+}
+
 export default function LoginScreen() {
   const { login, register } = useAuth();
   const [creating, setCreating] = useState(false);
@@ -28,11 +46,9 @@ export default function LoginScreen() {
 
   async function submit() {
     if (submitting.current) return;
-    setError("");
-    if (creating && password !== confirmation) {
-      setError("Your passwords do not match.");
-      return;
-    }
+    const problem = checkForm({ creating, email, password, confirmation });
+    setError(problem);
+    if (problem) return;
     submitting.current = true;
     setBusy(true);
     try {

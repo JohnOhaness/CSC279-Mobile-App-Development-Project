@@ -36,10 +36,11 @@ export async function apiRequest(path, { method = "GET", body, token, query } = 
       signal: controller.signal,
     });
   } catch {
+    // Show the address that was tried, so a wrong IP or a stopped backend is easy to spot.
     throw new ApiError(
       controller.signal.aborted
-        ? "The server took too long to respond. Please try again."
-        : "Can't reach the server. Check that the backend is running and the API address is correct.",
+        ? `The server at ${API_URL} took too long to respond. Check that the backend is running and that this device can reach it.`
+        : `Can't reach the server at ${API_URL}. Check that the backend is running and the API address is correct.`,
     );
   } finally {
     clearTimeout(timer);
