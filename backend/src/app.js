@@ -2,6 +2,7 @@ import cors from "cors";
 import express from "express";
 import errorHandler from "./middleware/errorHandler.js";
 import notFound from "./middleware/notFound.js";
+import authRoutes from "./routes/authRoutes.js";
 
 const app = express();
 
@@ -12,6 +13,8 @@ app.use(express.json());
 app.get("/api/health", (req, res) => {
   res.json({ success: true, data: { status: "ok" } });
 });
+
+app.use("/api/auth", authRoutes);
 
 // These must stay last: unknown routes, then the error handler.
 app.use(notFound);
