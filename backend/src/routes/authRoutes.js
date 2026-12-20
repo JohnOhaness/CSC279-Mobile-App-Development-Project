@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import { Router } from "express";
 import prisma from "../lib/prisma.js";
+import requireAuth from "../middleware/requireAuth.js";
 import validate from "../middleware/validate.js";
 import HttpError from "../utils/HttpError.js";
 import { signToken } from "../utils/token.js";
@@ -42,6 +43,11 @@ router.post("/login", validate(loginSchema), async (req, res) => {
 
   const user = { id: found.id, email: found.email, createdAt: found.createdAt };
   res.json({ success: true, data: { user, token: signToken(user) } });
+});
+
+// GET /api/auth/me - the logged-in user (used by the app to check a saved token).
+router.get("/me", requireAuth, (req, res) => {
+  res.json({ success: true, data: { user: req.user } });
 });
 
 export default router;
