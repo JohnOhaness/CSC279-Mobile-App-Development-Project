@@ -7,16 +7,12 @@ const AuthContext = createContext(null);
 
 const SESSION_EXPIRED = "Your session has expired. Please log in again.";
 
-// Shares the logged-in user and their token with every screen.
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(null); // { token, user } or null
+  const [session, setSession] = useState(null);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
-  // Why the user was logged out without pressing "Log out" (e.g. their token expired).
-  // The login screen shows it, then clears it once they log in again.
   const [logoutReason, setLogoutReason] = useState("");
 
-  // On app start: restore the saved login, then ask the API whether the token is still valid.
   useEffect(() => {
     let active = true;
     loadSession()
@@ -29,8 +25,6 @@ export function AuthProvider({ children }) {
           const { user } = await meRequest(saved.token);
           if (active) setSession({ token: saved.token, user });
         } catch (e) {
-          // 401 = expired or invalid token, so log out. If the server just can't be
-          // reached, keep the saved login and let the screens show the connection error.
           if (active && e.status === 401) {
             await clearSession().catch(() => {});
             setSession(null);
@@ -39,7 +33,6 @@ export function AuthProvider({ children }) {
         }
       })
       .catch(() => {
-        // Unreadable saved login: just show the login screen.
         if (active) setLoaded(true);
       });
     return () => { active = false; };
@@ -49,7 +42,6 @@ export function AuthProvider({ children }) {
     try {
       await saveSession({ token, user });
     } catch {
-      // Still log in for this run, but tell the user it won't survive a restart.
       setError("Logged in, but your login couldn't be saved on this device.");
     }
     setLogoutReason("");
@@ -66,8 +58,6 @@ export function AuthProvider({ children }) {
     await clearSession().catch(() => {});
   }, []);
 
-  // Logs out because the API rejected the token (401), and remembers why so the
-  // login screen can explain it instead of the user being thrown out silently.
   const endSession = useCallback(async (reason) => {
     setSession(null);
     setError("");

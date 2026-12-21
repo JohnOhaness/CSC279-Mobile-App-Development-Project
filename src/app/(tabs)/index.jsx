@@ -67,7 +67,6 @@ export default function Home() {
   // New games are added to the front of the array, so the first 5 are the latest
   const recent = useMemo(() => games.slice(0, 5), [games]);
 
-  // The Library reads these to start on a matching filter and sort order.
   const openLibrary = (options = {}) =>
     router.push({ pathname: "/library", params: options });
   const openGame = (game) => router.push(`/game/${game.id}`);

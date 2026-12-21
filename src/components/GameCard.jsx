@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderLeftWidth: 5, // colored by status, so the list is easy to scan
+    borderLeftWidth: 5,
     borderRadius: 12,
     padding: 10,
     marginBottom: 10,

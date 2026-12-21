@@ -43,9 +43,8 @@ function Setting({ label, description, children, last }) {
   );
 }
 
-// Shows which backend address the app uses and lets the user check it responds.
 function ConnectionCheck() {
-  const [result, setResult] = useState(null); // { ok, text } or null
+  const [result, setResult] = useState(null);
   const [testing, setTesting] = useState(false);
 
   async function test() {

@@ -4,9 +4,6 @@ import { colors } from "../theme/colors";
 // A row of tappable chips. Used for the status filter and the status picker.
 // wrap = true  -> chips wrap onto several lines (good for forms)
 // wrap = false -> one horizontally scrolling row (good for filters)
-// counts = { option: number } (optional) shows how many games each chip matches
-// labels = { option: "Text" } (optional) shows different text than the option value
-// dotColors = { option: color } (optional) shows a colored dot before the text
 export default function StatusChips({
   options,
   selected,
@@ -35,7 +32,7 @@ export default function StatusChips({
             style={[
               styles.dot,
               { backgroundColor: dot },
-              isSelected && styles.dotSelected, // stays visible on the purple chip
+              isSelected && styles.dotSelected,
             ]}
           />
         ) : null}

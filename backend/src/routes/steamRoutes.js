@@ -4,9 +4,6 @@ import requireAuth from "../middleware/requireAuth.js";
 import validate from "../middleware/validate.js";
 import HttpError from "../utils/HttpError.js";
 
-// Steam's public endpoints don't send CORS headers, so a browser (the Expo web build)
-// isn't allowed to call them directly. The app asks this API instead, and the server
-// fetches from Steam. Only these fixed Steam URLs can be reached, so this is not an open proxy.
 const STEAM = {
   searchResults: "https://store.steampowered.com/search/results/",
   storeSearch: "https://store.steampowered.com/api/storesearch/",
@@ -42,7 +39,6 @@ const country = z
   .regex(/^[a-z]{2}$/, { error: "Region must be a two-letter country code." })
   .default("us");
 
-// GET /api/steam/search?term=hades&start=0 - one page of Steam games (top sellers when term is empty).
 router.get(
   "/search",
   validate(z.object({ term: term.default(""), start: z.coerce.number().int().min(0).max(10000).default(0) }), "query"),
@@ -55,7 +51,6 @@ router.get(
   },
 );
 
-// GET /api/steam/suggest?term=hades - Steam's quick title search (about 10 results).
 router.get(
   "/suggest",
   validate(z.object({ term: term.min(1, { error: "Enter a search term." }) }), "query"),
@@ -65,7 +60,6 @@ router.get(
   },
 );
 
-// GET /api/steam/prices?appids=1145360,620&cc=gb - store prices for up to 50 games.
 router.get(
   "/prices",
   validate(
@@ -82,7 +76,6 @@ router.get(
   },
 );
 
-// GET /api/steam/news?appid=1145360&count=8 - recent news posts for one game.
 router.get(
   "/news",
   validate(

@@ -21,7 +21,6 @@ import { colors } from "../../theme/colors";
 
 const ACHIEVEMENT_ICON = require("../../../assets/icons/achievement-placeholder.png");
 
-// Steam's wide banner image for a game, or null for games that aren't on Steam.
 const bannerUrl = (steamAppId) =>
   steamAppId
     ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${steamAppId}/header.jpg`
@@ -41,7 +40,6 @@ function Stat({ label, value }) {
   );
 }
 
-// Shows one game, loaded from the API with GET /api/games/:id.
 export default function GameDetails() {
   const { id } = useLocalSearchParams();
   const gameId = Number(id);
@@ -52,24 +50,20 @@ export default function GameDetails() {
 
   const [fetched, setFetched] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null); // { message, notFound }
+  const [error, setError] = useState(null);
   const [editing, setEditing] = useState(false);
-  const [message, setMessage] = useState(null); // { text, isError }
+  const [message, setMessage] = useState(null);
 
-  // Prefer the copy in the shared list: it updates straight away after an edit.
   const game = games.find((g) => g.id === gameId) ?? fetched;
 
-  // `loading` starts as true, so the first load doesn't need to set it.
   const load = useCallback(async () => {
     try {
       setFetched(await loadGame(gameId));
     } catch (e) {
-      // 404: deleted, or it belongs to someone else. 400: the id in the link isn't valid.
       setError({ message: e.message, notFound: e.status === 404 || e.status === 400 });
     } finally {
       setLoading(false);
     }
-    // loadGame is recreated on every render, so only reload when the id changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameId]);
 
@@ -77,15 +71,12 @@ export default function GameDetails() {
     load();
   }, [load]);
 
-  // The "Try again" button.
   function retry() {
     setLoading(true);
     setError(null);
     load();
   }
 
-  // Latest Steam news for this game. `forKey` records which request the result belongs
-  // to, so the news counts as loading until the result for the current request arrives.
   const steamAppId = game?.steamAppId;
   const newsKey = steamAppId ? `${steamAppId}:${settings.englishOnly}` : null;
   const [news, setNews] = useState({ forKey: null, items: [], error: "" });
@@ -102,7 +93,6 @@ export default function GameDetails() {
     };
   }, [steamAppId, settings.englishOnly, token]);
 
-  // Hide the confirmation after a few seconds.
   useEffect(() => {
     if (!message) return;
     const timer = setTimeout(() => setMessage(null), 3500);
@@ -115,7 +105,7 @@ export default function GameDetails() {
   }
 
   async function handleSave(data) {
-    await updateGame(game.id, data); // errors are shown inside the form
+    await updateGame(game.id, data);
     setEditing(false);
     setMessage({ text: `Saved changes to "${data.title}".` });
   }
@@ -130,7 +120,7 @@ export default function GameDetails() {
     try {
       await deleteGame(game.id);
       setEditing(false);
-      setNotice({ text: `Removed "${game.title}".` }); // shown on the Library screen
+      setNotice({ text: `Removed "${game.title}".` });
       goBack();
     } catch (e) {
       setEditing(false);

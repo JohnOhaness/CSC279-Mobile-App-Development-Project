@@ -4,8 +4,6 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { colors } from "../theme/colors";
 import AppTextInput from "./AppTextInput";
 
-// A password field with an eye button that shows or hides what was typed.
-// Takes the same props as AppTextInput.
 export default function PasswordInput(props) {
   const [visible, setVisible] = useState(false);
 
@@ -35,7 +33,7 @@ export default function PasswordInput(props) {
 
 const styles = StyleSheet.create({
   wrapper: { justifyContent: "center" },
-  input: { paddingRight: 52 }, // room for the eye button
+  input: { paddingRight: 52 },
   toggle: {
     position: "absolute",
     right: 6,

@@ -2,7 +2,6 @@ import * as z from "zod";
 
 export const GAME_STATUSES = ["backlog", "playing", "completed", "dropped", "wishlist"];
 
-// :id in the URL must be a positive whole number.
 export const gameIdParams = z.object({
   id: z.coerce
     .number({ error: "Game id must be a number." })
@@ -10,14 +9,11 @@ export const gameIdParams = z.object({
     .positive({ error: "Game id must be a positive number." }),
 });
 
-// GET /api/games?search=elden&status=playing
 export const listGamesQuery = z.object({
   search: z.string().trim().max(100, { error: "Search is too long." }).optional(),
   status: z.enum(GAME_STATUSES, { error: `Status must be one of: ${GAME_STATUSES.join(", ")}.` }).optional(),
 });
 
-// Fields a user may send for a game. Anything else (e.g. id or userId) is dropped,
-// so a request can never move a game to another user.
 const gameFields = {
   title: z
     .string({ error: "Title is required." })
@@ -37,7 +33,6 @@ const gameFields = {
   allAchievements: z.boolean({ error: "All achievements must be true or false." }),
 };
 
-// POST /api/games - only the title is required.
 export const createGameSchema = z.object({
   title: gameFields.title,
   platform: gameFields.platform.default(""),
@@ -49,7 +44,6 @@ export const createGameSchema = z.object({
   allAchievements: gameFields.allAchievements.default(false),
 });
 
-// PUT /api/games/:id - send only the fields that change, but at least one.
 export const updateGameSchema = z
   .object(gameFields)
   .partial()

@@ -1,7 +1,3 @@
-// Searches the Steam store. Requests go through our own API (/api/steam/...), because
-// Steam doesn't allow browsers to call it directly (no CORS headers), so the web build
-// could never show Steam games. The API returns Steam's JSON unchanged.
-// Steam's endpoints are unofficial, so Valve could change them at any time.
 import { apiRequest } from "../api/client";
 
 // The paginated list gives us a name and an image URL, and the app id is inside that URL
@@ -27,7 +23,6 @@ export async function searchSteamGames(term, token) {
 //   term empty  -> Steam's top sellers
 //   term typed  -> matching games
 //   start       -> how many results to skip (0 for the first page)
-//   token       -> the logged-in user's token (the API route is protected)
 // Returns { items, nextStart, hasMore }.
 export async function browseSteam({ term = "", start = 0, token } = {}) {
   const query = term.trim();

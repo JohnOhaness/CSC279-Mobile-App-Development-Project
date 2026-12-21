@@ -17,7 +17,6 @@ import { colors } from "../../theme/colors";
 
 const FILTERS = ["all", ...STATUSES];
 
-// Sort orders for the list.
 const SORTS = ["newest", "title", "hours"];
 const SORT_LABELS = { newest: "Newest", title: "A–Z", hours: "Most played" };
 const SORTERS = {
@@ -36,9 +35,6 @@ export default function Library() {
   const [sort, setSort] = useState("newest");
   const [formOpen, setFormOpen] = useState(false);
 
-  // Links such as Home's "See all" open the Library on a filter (/library?status=playing).
-  // The tab stays mounted, so apply the values when they arrive, then remove them
-  // from the address so the same link works again next time.
   useEffect(() => {
     const { status, sort: sortParam } = params;
     if (!status && !sortParam) return;
@@ -48,8 +44,6 @@ export default function Library() {
     router.setParams({ status: undefined, sort: undefined });
   }, [params, router]);
 
-  // Hide the confirmation message after a few seconds. It lives in LibraryContext so
-  // the details screen can leave one here after deleting a game.
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(null), 3500);
@@ -67,7 +61,6 @@ export default function Library() {
       .sort(SORTERS[sort]);
   }, [games, query, filter, sort]);
 
-  // How many games each filter chip would show.
   const counts = useMemo(() => {
     const result = { all: games.length };
     for (const status of STATUSES) result[status] = 0;
@@ -75,18 +68,14 @@ export default function Library() {
     return result;
   }, [games]);
 
-  // Viewing, editing and deleting a game happen on its details screen.
   const openDetails = (game) => router.push(`/game/${game.id}`);
 
-  // Called by the Add form. If the API rejects the game, the error is thrown back
-  // to the form, which keeps the user's input and shows the message.
   async function handleAdd(data) {
     await addGame(data);
     setNotice({ text: `Added "${data.title}" to your library.` });
     setFormOpen(false);
   }
 
-  // First load still running, or it failed before anything was shown.
   if (!loaded) {
     return (
       <View style={[styles.screen, styles.centered]}>

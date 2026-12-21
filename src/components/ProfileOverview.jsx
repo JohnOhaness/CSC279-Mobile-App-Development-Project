@@ -70,7 +70,6 @@ export default function ProfileOverview() {
   const router = useRouter();
   const { settings } = useSettings();
 
-  // Ask first, so a stray tap doesn't log the user out.
   async function confirmLogout() {
     const confirmed = await confirmAction({
       title: "Log out?",

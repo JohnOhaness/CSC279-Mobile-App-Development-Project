@@ -1,17 +1,13 @@
-// Prisma schema for the GameLibrarian API.
-// Docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
   provider  = "postgresql"
-  url       = env("DATABASE_URL") // pooled connection, used by the running API
-  directUrl = env("DIRECT_URL")   // direct connection, used by migrations
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
-// The same statuses the mobile app shows as filter chips.
 enum GameStatus {
   backlog
   playing
@@ -26,7 +22,6 @@ model User {
   passwordHash String
   createdAt    DateTime @default(now())
 
-  // One user owns many games.
   games Game[]
 }
 
@@ -44,11 +39,9 @@ model Game {
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
-  // Each game belongs to exactly one user; deleting the user deletes their games.
   userId Int
   user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  // A user can't add the same title twice, but two users can own the same game.
   @@unique([userId, title])
   @@index([userId])
 }

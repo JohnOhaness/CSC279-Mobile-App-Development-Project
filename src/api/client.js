@@ -2,18 +2,15 @@ import { API_URL } from "./config";
 
 const TIMEOUT_MS = 15000;
 
-// Error thrown for any failed request. `message` is safe to show to the user.
 export class ApiError extends Error {
   constructor(message, status = 0, details) {
     super(message);
     this.name = "ApiError";
-    this.status = status; // 0 means the server could not be reached
+    this.status = status;
     this.details = details;
   }
 }
 
-// Sends a request to the Express API and returns the `data` part of the response.
-// Pass `token` for protected routes; it goes in the Authorization header.
 export async function apiRequest(path, { method = "GET", body, token, query } = {}) {
   const params = new URLSearchParams(
     Object.entries(query ?? {}).filter(([, value]) => value !== undefined && value !== ""),
@@ -36,7 +33,6 @@ export async function apiRequest(path, { method = "GET", body, token, query } = 
       signal: controller.signal,
     });
   } catch {
-    // Show the address that was tried, so a wrong IP or a stopped backend is easy to spot.
     throw new ApiError(
       controller.signal.aborted
         ? `The server at ${API_URL} took too long to respond. Check that the backend is running and that this device can reach it.`

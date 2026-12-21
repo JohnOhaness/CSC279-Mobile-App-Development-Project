@@ -5,7 +5,6 @@ import { useAuth } from "../context/AuthContext";
 
 export const STATUSES = ["backlog", "playing", "completed", "dropped", "wishlist"];
 
-// API game -> the shape the screens already use (timestamps as numbers, Steam id as text).
 function fromApi(game) {
   return {
     ...game,
@@ -15,7 +14,6 @@ function fromApi(game) {
   };
 }
 
-// Form data -> the fields the API accepts. The server works out completedAt itself.
 function toApi(data) {
   const body = { ...data };
   if ("steamAppId" in body) body.steamAppId = body.steamAppId ? Number(body.steamAppId) : null;
@@ -24,17 +22,13 @@ function toApi(data) {
 
 const LibraryContext = createContext(null);
 
-// Shares the logged-in user's games (loaded from the API) with every screen, so a change
-// made in the Library tab shows up straight away on Home, Profile, News and Deals.
 export function LibraryProvider({ children }) {
   const { token, endSession } = useAuth();
   const [games, setGames] = useState([]);
-  const [loaded, setLoaded] = useState(false); // true after the first successful load
+  const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  // A short confirmation ("Removed Hades.") shown on the Library screen, even when the
-  // action happened on another screen such as the game details page.
-  const [notice, setNotice] = useState(null); // { text, isError } or null
+  const [notice, setNotice] = useState(null);
 
   const refresh = useCallback(async () => {
     if (!token) {
@@ -48,7 +42,7 @@ export function LibraryProvider({ children }) {
       setGames(data.games.map(fromApi));
       setLoaded(true);
     } catch (e) {
-      if (e.status === 401) endSession(e.message); // token expired: back to the login screen
+      if (e.status === 401) endSession(e.message);
       else setError(e.message);
     } finally {
       setLoading(false);
@@ -59,8 +53,6 @@ export function LibraryProvider({ children }) {
     refresh();
   }, [refresh]);
 
-  // Runs one API call. A 401 logs out; a 404 means the game is gone, so reload the list.
-  // The error is re-thrown so the screen can show its message.
   async function call(request) {
     try {
       return await request();
@@ -71,8 +63,6 @@ export function LibraryProvider({ children }) {
     }
   }
 
-  // GET /api/games/:id - the latest copy of one game. It also replaces that game in the
-  // shared list, so every screen shows the same data.
   async function loadGame(id) {
     const { game } = await call(() => gamesApi.fetchGame(token, id));
     const loadedGame = fromApi(game);

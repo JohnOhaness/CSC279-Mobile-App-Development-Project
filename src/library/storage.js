@@ -1,8 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// Small helpers for on-device storage. Only used for preferences (Settings);
-// the user's games live in the database and are loaded through the API.
-
 let pendingWrite = Promise.resolve();
 
 export function saveLocalValue(key, value) {

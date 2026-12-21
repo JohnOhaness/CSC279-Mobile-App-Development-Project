@@ -1,5 +1,3 @@
-// Prices and news from Steam, fetched through our own API (/api/steam/...) because
-// Steam doesn't allow browsers to call it directly. The API returns Steam's JSON unchanged.
 // These are public endpoints that Valve can change or rate-limit, so every call is wrapped for errors.
 import { apiRequest } from "../api/client";
 

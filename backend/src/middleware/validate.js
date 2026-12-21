@@ -1,8 +1,5 @@
 import HttpError from "../utils/HttpError.js";
 
-// Validates part of the request ("body", "query" or "params") against a Zod schema.
-// On success the parsed (trimmed, typed) data is stored in req.validated[source]
-// (and req.body is replaced too); on failure the request stops with a 400 response.
 export default function validate(schema, source = "body") {
   return (req, res, next) => {
     const result = schema.safeParse(req[source] ?? {});

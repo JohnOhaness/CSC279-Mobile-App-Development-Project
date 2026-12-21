@@ -29,7 +29,6 @@ const PLATFORMS = [
   "Other",
 ];
 
-// The values the form starts with: the game's current data, or an empty new game.
 function startingValues(game, defaultStatus) {
   return {
     title: game ? game.title : "",
@@ -59,11 +58,11 @@ export default function GameFormModal({
   const [steamAppId, setSteamAppId] = useState(null);
   const [hours, setHours] = useState("");
   const [allAchievements, setAllAchievements] = useState(false);
-  const [error, setError] = useState(""); // a problem that isn't about one field
-  const [fieldErrors, setFieldErrors] = useState({}); // { title?, hours? }
+  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [browsing, setBrowsing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [initial, setInitial] = useState(null); // starting values, to spot unsaved changes
+  const [initial, setInitial] = useState(null);
   const confirming = useRef(false);
 
   useEffect(() => {
@@ -83,8 +82,6 @@ export default function GameFormModal({
     setBrowsing(false);
   }, [visible, game, settings.defaultStatus]);
 
-  // True when something in the form differs from what it opened with. Text is
-  // compared trimmed, because that's how it is saved.
   const hasChanges =
     initial !== null &&
     (title.trim() !== initial.title.trim() ||
@@ -97,8 +94,6 @@ export default function GameFormModal({
       (status === "completed" && allAchievements) !==
         (initial.status === "completed" && initial.allAchievements));
 
-  // Cancel and the phone's back gesture: close straight away if nothing changed,
-  // otherwise ask before throwing the user's input away.
   async function requestClose() {
     if (saving || confirming.current) return;
     if (!hasChanges) {
@@ -118,7 +113,6 @@ export default function GameFormModal({
     if (discard) onClose();
   }
 
-  // Typing in a field clears that field's error.
   function changeTitle(text) {
     setTitle(text);
     setFieldErrors((prev) => ({ ...prev, title: undefined }));
@@ -140,7 +134,6 @@ export default function GameFormModal({
 
   async function handleSave() {
     if (saving) return;
-    // Check every field first, so all problems show at once under their fields.
     const problems = {};
     if (title.trim().length === 0) problems.title = "Enter a title for this game.";
     else if (title.trim().length > 200) problems.title = "Use at most 200 characters.";
@@ -171,8 +164,6 @@ export default function GameFormModal({
         steamAppId,
       });
     } catch (e) {
-      // Keep the form open with the message. 409 = this title is already in the
-      // library, so show it under Title; anything else (e.g. no connection) below.
       const message = e.message || "Could not save this game. Please try again.";
       if (e.status === 409) setFieldErrors({ title: message });
       else setError(message);

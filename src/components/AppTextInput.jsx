@@ -1,7 +1,6 @@
 import { StyleSheet, TextInput } from "react-native";
 import { colors } from "../theme/colors";
 
-// error = true gives the field a red border, for a field the user needs to fix.
 export default function AppTextInput(props) {
   return (
     <TextInput

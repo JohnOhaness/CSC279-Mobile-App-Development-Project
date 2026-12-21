@@ -7,11 +7,8 @@ import PasswordInput from "../components/PasswordInput";
 import { useAuth } from "../context/AuthContext";
 import { colors } from "../theme/colors";
 
-// The same rules the API checks with Zod when registering.
 const passwordHint = "Use at least 8 characters, including a number and a symbol.";
 
-// Quick checks before contacting the server, so mistakes are shown instantly.
-// The API validates everything again, so these are only for a faster, clearer message.
 function checkForm({ creating, email, password, confirmation }) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return "Enter a valid email address.";
   if (!password) return "Enter your password.";
@@ -50,7 +47,7 @@ export default function LoginScreen() {
     const problem = checkForm({ creating, email, password, confirmation });
     setError(problem);
     if (problem) return;
-    clearLogoutReason(); // replaced by this attempt's result
+    clearLogoutReason();
     submitting.current = true;
     setBusy(true);
     try {
