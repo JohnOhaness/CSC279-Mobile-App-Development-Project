@@ -48,7 +48,8 @@ GameLibrarian/
 ├── backend/                  Express API
 │   ├── prisma/
 │   │   ├── schema.prisma     User and Game models
-│   │   └── migrations/       SQL migrations
+│   │   ├── migrations/       SQL migrations
+│   │   └── seed.js           Demo users and games (npm run db:seed)
 │   ├── src/
 │   │   ├── server.js         Starts the server (checks DB and JWT secret)
 │   │   ├── app.js            Express app, routes and middleware
@@ -116,6 +117,12 @@ npx prisma generate         # generate the Prisma Client
 
 Shortcuts: `npm run db:deploy` and `npm run db:generate`. `npm install` also runs `prisma generate` automatically.
 
+Optional: fill the database with demo accounts and games (see [Creating accounts for testing](#creating-accounts-for-testing)):
+
+```bash
+npm run db:seed          # runs prisma/seed.js (same as npx prisma db seed)
+```
+
 During development, after changing `schema.prisma`, run `npm run db:migrate` (`prisma migrate dev`) to create and apply a new migration. `npm run db:studio` opens Prisma Studio to browse the data.
 
 ### 4. Start the backend
@@ -179,7 +186,22 @@ Then scan the QR code with Expo Go, or press `a` (Android emulator), `i` (iOS si
 
 ## Creating accounts for testing
 
-The database starts empty, and there are no built-in accounts.
+The database starts empty. You can either load the demo accounts or create your own.
+
+**Demo accounts (seed):** from `backend/`, run `npm run db:seed`. This creates 8 accounts, each with its own library of games: real Steam games (so News and Deals work) plus a few Switch, PlayStation, Xbox and mobile titles. The games cover every status and have dates spread over the last six months, so Home and Profile show real stats. Every demo account uses the password **`Password123!`**.
+
+| Email | Library |
+|---|---|
+| `alex@example.com` | 10 games, mostly action RPGs (Elden Ring, Baldur's Gate 3, ...) |
+| `sam@example.com` | 7 games, cozy and Switch (Stardew Valley, Zelda, ...) |
+| `jordan@example.com` | 7 games, multiplayer (Counter-Strike 2, Deep Rock Galactic, ...) |
+| `taylor@example.com` | 8 games, roguelikes (Slay the Spire, Hades, Balatro, ...) |
+| `morgan@example.com` | 5 games, builders (Factorio, RimWorld, ...) |
+| `riley@example.com` | 6 games, PlayStation and mobile (God of War, Persona 5, ...) |
+| `casey@example.com` | 5 games, story RPGs (Cyberpunk 2077, Disco Elysium, ...) |
+| `jamie@example.com` | Empty library, to show the empty-state screens |
+
+The seed can be run again at any time. It resets these demo accounts' games to the list in `prisma/seed.js`, and doesn't touch any other account. Use two of these accounts to show that each user only sees and changes their own games.
 
 **In the app:** on the login screen tap **New here? Create an account**, enter an email and a password, confirm the password and tap **Create account**. The password needs at least 8 characters, including a number and a symbol, e.g. `Test1234!`. After registering you are logged in straight away.
 
