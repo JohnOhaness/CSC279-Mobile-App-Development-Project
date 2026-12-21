@@ -60,7 +60,25 @@ function withProgress(data, existing) {
   };
 }
 
-// Turns the database's unique-constraint error into a clear message for this user.
+// Stops a user from having the same title twice, ignoring upper/lower case
+// ("elden ring" and "Elden Ring" count as the same game). When editing, pass the
+// game's own id so it doesn't count as a duplicate of itself.
+async function assertTitleAvailable(userId, title, exceptId) {
+  const clash = await prisma.game.findFirst({
+    where: {
+      userId,
+      title: { equals: title, mode: "insensitive" },
+      ...(exceptId && { NOT: { id: exceptId } }),
+    },
+    select: { title: true },
+  });
+  if (clash) {
+    throw new HttpError(409, `You already have "${clash.title}" in your library.`);
+  }
+}
+
+// The database's unique constraint is a backstop for exact matches (e.g. two requests
+// at the same moment). Turns its error into the same clear message.
 function duplicateTitle(err, title) {
   if (err.code === "P2002") {
     return new HttpError(409, `You already have "${title}" in your library.`);
@@ -70,6 +88,7 @@ function duplicateTitle(err, title) {
 
 // POST /api/games - add a game to the logged-in user's library.
 router.post("/", validate(createGameSchema), async (req, res) => {
+  await assertTitleAvailable(req.user.id, req.body.title);
   try {
     const game = await prisma.game.create({
       data: { ...withProgress(req.body), userId: req.user.id },
@@ -88,6 +107,9 @@ router.put(
   async (req, res) => {
     // Ownership check: 404 unless this game belongs to the logged-in user.
     const existing = await findOwnGame(req.validated.params.id, req.user.id);
+    if (req.body.title !== undefined) {
+      await assertTitleAvailable(req.user.id, req.body.title, existing.id);
+    }
     try {
       const game = await prisma.game.update({
         where: { id: existing.id },
