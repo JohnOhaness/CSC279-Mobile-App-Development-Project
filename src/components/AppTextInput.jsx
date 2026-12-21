@@ -1,6 +1,7 @@
 import { StyleSheet, TextInput } from "react-native";
 import { colors } from "../theme/colors";
 
+// error = true gives the field a red border, for a field the user needs to fix.
 export default function AppTextInput(props) {
   return (
     <TextInput
@@ -15,7 +16,8 @@ export default function AppTextInput(props) {
       autoCapitalize={props.autoCapitalize}
       autoComplete={props.autoComplete}
       autoCorrect={props.autoCorrect}
-      style={[styles.input, props.style]}
+      aria-invalid={props.error ? true : undefined}
+      style={[styles.input, props.error && styles.inputError, props.style]}
     />
   );
 }
@@ -31,4 +33,5 @@ const styles = StyleSheet.create({
     fontSize: 17,
     color: colors.text,
   },
+  inputError: { borderColor: colors.status.dropped, borderWidth: 2 },
 });

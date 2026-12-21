@@ -3,7 +3,11 @@ import { colors } from "../theme/colors";
 
 export default function GameCard({ game, onPress }) {
   return (
-    <Pressable accessibilityRole="button" style={styles.card} onPress={onPress}>
+    <Pressable
+      accessibilityRole="button"
+      style={[styles.card, { borderLeftColor: colors.status[game.status] }]}
+      onPress={onPress}
+    >
       {game.coverUrl ? (
         <Image source={{ uri: game.coverUrl }} style={styles.cover} />
       ) : (
@@ -52,6 +56,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+    borderLeftWidth: 5, // colored by status, so the list is easy to scan
     borderRadius: 12,
     padding: 10,
     marginBottom: 10,

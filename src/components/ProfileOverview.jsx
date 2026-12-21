@@ -7,6 +7,7 @@ import { useLibrary } from "../library/LibraryContext";
 import { colors } from "../theme/colors";
 import AppButton from "./AppButton";
 import AppScreen from "./AppScreen";
+import confirmAction from "./confirmAction";
 
 const SETTINGS_ICON = require("../../assets/icons/settings.png");
 
@@ -68,6 +69,16 @@ export default function ProfileOverview() {
   const { email, logout } = useAuth();
   const router = useRouter();
   const { settings } = useSettings();
+
+  // Ask first, so a stray tap doesn't log the user out.
+  async function confirmLogout() {
+    const confirmed = await confirmAction({
+      title: "Log out?",
+      message: `You'll need to sign in again as ${email} to see your library.`,
+      confirmText: "Log out",
+    });
+    if (confirmed) logout();
+  }
 
   const data = useMemo(() => {
     const now = new Date();
@@ -296,7 +307,7 @@ export default function ProfileOverview() {
         </>
       )}
 
-      <AppButton text="Log out" onPress={logout} style={styles.logout} />
+      <AppButton text="Log out" onPress={confirmLogout} style={styles.logout} />
     </AppScreen>
   );
 }

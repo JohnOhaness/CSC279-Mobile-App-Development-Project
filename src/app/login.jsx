@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import AppButton from "../components/AppButton";
 import AppScreen from "../components/AppScreen";
 import AppTextInput from "../components/AppTextInput";
+import PasswordInput from "../components/PasswordInput";
 import { useAuth } from "../context/AuthContext";
 import { colors } from "../theme/colors";
 
@@ -81,15 +82,15 @@ export default function LoginScreen() {
             autoComplete="email" autoCapitalize="none" autoCorrect={false}
             keyboardType="email-address" placeholder="you@example.com" />
           <Text style={styles.label}>Password</Text>
-          <AppTextInput accessibilityLabel="Password" value={password} onChangeText={setPassword}
-            secureTextEntry autoComplete={creating ? "new-password" : "current-password"}
+          <PasswordInput accessibilityLabel="Password" value={password} onChangeText={setPassword}
+            autoComplete={creating ? "new-password" : "current-password"}
             autoCapitalize="none" autoCorrect={false} placeholder="Enter your password"
             onSubmitEditing={creating ? undefined : submit} />
           {creating && <>
             <Text style={styles.hint}>{passwordHint}</Text>
             <Text style={styles.label}>Confirm password</Text>
-            <AppTextInput accessibilityLabel="Confirm password" value={confirmation}
-              onChangeText={setConfirmation} secureTextEntry autoComplete="new-password"
+            <PasswordInput accessibilityLabel="Confirm password" value={confirmation}
+              onChangeText={setConfirmation} autoComplete="new-password"
               autoCapitalize="none" autoCorrect={false} placeholder="Re-enter your password"
               onSubmitEditing={submit} />
           </>}

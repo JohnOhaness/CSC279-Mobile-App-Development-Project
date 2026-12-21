@@ -340,19 +340,23 @@ flowchart TD
     subgraph Tabs["Logged in: bottom tabs"]
         Home["Home<br/>stats, playing, recent"]
         News["News<br/>Deals and news for your games"]
-        Library["Library<br/>search + status filter<br/>GET /games"]
+        Library["Library<br/>search, status filter, sort<br/>GET /games"]
         Profile["Profile<br/>milestones, insights"]
     end
 
-    Home -->|"See all / Open Library"| Library
+    Home -->|"See all (opens a filter) / Open Library"| Library
+    Home -->|"tap a game"| Details
     Library -->|"+ Add Game"| Form["Add / Edit Game form"]
-    Library -->|"tap a game"| Form
+    Library -->|"tap a game"| Details["Game details<br/>GET /games/:id"]
+    Details -->|"Edit game"| Form
+    Details -->|"Delete + confirm: DELETE /games/:id"| Library
     Form -->|"Find on Steam"| Steam["Steam search"]
     Steam -->|"pick a game"| Form
-    Form -->|"Save: POST or PUT /games"| Library
-    Form -->|"Delete + confirm: DELETE /games/:id"| Library
-    Profile -->|"settings icon"| Settings["Settings"]
-    Profile -->|"Log out"| Login
+    Form -->|"Add: POST /games"| Library
+    Form -->|"Save: PUT /games/:id"| Details
+    Profile -->|"settings icon"| Settings["Settings<br/>incl. connection test<br/>GET /health"]
+    Profile -->|"Log out + confirm"| Login
+    Tabs -.->|"token rejected (401):<br/>'session expired' message"| Login
 ```
 
 ---
@@ -390,18 +394,23 @@ flowchart TD
 
 - **Accounts:** register, log in and log out against the database. Passwords are hashed with bcrypt, and a JWT keeps the user logged in after the app restarts.
 - **Game library (CRUD through the API):** add, view, edit and delete games, each with title, platform, status, hours played, notes, cover image and an "all achievements" flag.
-- **Search and filter:** search by title and filter by status in the Library. The API also supports `?search=` and `?status=`.
+- **Game details screen:** tapping a game opens a page that loads it with `GET /games/:id` and shows its banner, stats, notes and latest Steam news, with Edit and Delete.
+- **Search, filter and sort:** search by title, filter by status (each filter shows how many games it matches) and sort by newest, A–Z or most played. "See all" on Home opens the Library on the matching filter. The API also supports `?search=` and `?status=`.
 - **Ownership:** every user sees and changes only their own games, enforced on the server.
 - **Consistent state:** all screens share the same game list through `LibraryContext`, so a change in the Library appears straight away on Home and Profile.
 - **Feedback:**
   - loading indicators, plus an error screen with **Try again** when the server can't be reached
-  - validation and server messages shown in the forms, such as a duplicate title or a weak password
+  - validation and server messages shown in the forms, such as a duplicate title or a weak password; in the game form, problems are highlighted on the field they belong to
+  - a "Discard changes?" question before closing a form with unsaved input, and a confirmation before logging out
+  - a "session expired" message on the login screen when the API rejects the saved token
+  - a show/hide password button on the login and register form
+  - pull to refresh on Home and the Library
   - empty-library and no-results messages
   - a confirmation after a game is added, saved or deleted
   - a confirmation dialog before deleting
 - **Steam integration:** find a game on Steam to fill in the title, cover and Steam id. News and deals are shown for games in your library.
 - **Home and Profile:** library stats, completion rate, milestones and insights.
-- **Settings:** Steam store region, English-only news, display name and the default status for new games. These are device preferences and are stored locally.
+- **Settings:** Steam store region, English-only news, display name and the default status for new games. These are device preferences and are stored locally. A **Connection** section shows the API address the app uses and has a **Test connection** button that calls `GET /health`.
 
 ---
 

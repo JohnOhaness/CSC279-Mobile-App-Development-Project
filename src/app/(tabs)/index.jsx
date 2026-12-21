@@ -27,7 +27,12 @@ function Section({ title, children, onAction }) {
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{title}</Text>
-        <Pressable onPress={onAction}>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`See all: ${title}`}
+          hitSlop={10}
+          onPress={onAction}
+        >
           <Text style={styles.sectionAction}>See all</Text>
         </Pressable>
       </View>
@@ -62,7 +67,9 @@ export default function Home() {
   // New games are added to the front of the array, so the first 5 are the latest
   const recent = useMemo(() => games.slice(0, 5), [games]);
 
-  const openLibrary = () => router.push("/library");
+  // The Library reads these to start on a matching filter and sort order.
+  const openLibrary = (options = {}) =>
+    router.push({ pathname: "/library", params: options });
   const openGame = (game) => router.push(`/game/${game.id}`);
 
   if (!loaded) {
@@ -92,13 +99,13 @@ export default function Home() {
         <Text style={styles.emptyText}>
           Add your first game to start tracking what you play.
         </Text>
-        <AppButton text="Go to Library" onPress={openLibrary} />
+        <AppButton text="Go to Library" onPress={() => openLibrary()} />
       </AppScreen>
     );
   }
 
   return (
-    <AppScreen>
+    <AppScreen refreshing={loading} onRefresh={refresh}>
       <Text style={styles.heading}>Your Games</Text>
 
       <View style={styles.statsRow}>
@@ -130,7 +137,10 @@ export default function Home() {
         </View>
       </View>
 
-      <Section title="Currently Playing" onAction={openLibrary}>
+      <Section
+        title="Currently Playing"
+        onAction={() => openLibrary({ status: "playing", sort: "newest" })}
+      >
         {playing.length > 0 ? (
           playing.map((game) => (
             <GameCard key={game.id} game={game} onPress={() => openGame(game)} />
@@ -142,7 +152,10 @@ export default function Home() {
         )}
       </Section>
 
-      <Section title="Recently Added" onAction={openLibrary}>
+      <Section
+        title="Recently Added"
+        onAction={() => openLibrary({ status: "all", sort: "newest" })}
+      >
         {recent.map((game) => (
           <GameCard key={game.id} game={game} onPress={() => openGame(game)} />
         ))}
@@ -150,7 +163,7 @@ export default function Home() {
 
       <AppButton
         text="Open Library"
-        onPress={openLibrary}
+        onPress={() => openLibrary()}
         style={styles.libraryButton}
       />
     </AppScreen>

@@ -1,4 +1,8 @@
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, StyleSheet, Switch, Text, View } from "react-native";
+import { API_URL, API_URL_SOURCE } from "../api/config";
+import { checkHealth } from "../api/health";
+import AppButton from "../components/AppButton";
 import AppScreen from "../components/AppScreen";
 import AppTextInput from "../components/AppTextInput";
 import StatusChips from "../components/StatusChips";
@@ -36,6 +40,50 @@ function Setting({ label, description, children, last }) {
       ) : null}
       <View style={styles.control}>{children}</View>
     </View>
+  );
+}
+
+// Shows which backend address the app uses and lets the user check it responds.
+function ConnectionCheck() {
+  const [result, setResult] = useState(null); // { ok, text } or null
+  const [testing, setTesting] = useState(false);
+
+  async function test() {
+    setTesting(true);
+    setResult(null);
+    try {
+      const ms = await checkHealth();
+      setResult({ ok: true, text: `Connected. The server answered in ${ms} ms.` });
+    } catch (e) {
+      setResult({ ok: false, text: e.message });
+    } finally {
+      setTesting(false);
+    }
+  }
+
+  return (
+    <>
+      <Text selectable style={styles.address}>
+        {API_URL}
+      </Text>
+      <Text style={styles.description}>Set by: {API_URL_SOURCE}</Text>
+      <AppButton
+        text={testing ? "Testing..." : "Test connection"}
+        disabled={testing}
+        onPress={test}
+        style={styles.testButton}
+      />
+      {testing ? <ActivityIndicator color={colors.primary} /> : null}
+      {result ? (
+        <Text
+          accessibilityRole="alert"
+          style={[styles.result, { color: result.ok ? colors.status.completed : colors.status.dropped }]}
+        >
+          {result.ok ? "✓ " : "✕ "}
+          {result.text}
+        </Text>
+      ) : null}
+    </>
   );
 }
 
@@ -110,6 +158,16 @@ export default function Settings() {
           />
         </Setting>
       </Section>
+
+      <Section title="Connection">
+        <Setting
+          last
+          label="Server address"
+          description="Where the app sends requests. If something won't load, test the connection here."
+        >
+          <ConnectionCheck />
+        </Setting>
+      </Section>
     </AppScreen>
   );
 }
@@ -144,4 +202,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   switchText: { fontSize: 14, color: colors.textMuted },
+  address: { fontSize: 15, fontWeight: "600", color: colors.text, fontFamily: "monospace" },
+  testButton: { marginTop: 12 },
+  result: { fontSize: 14, lineHeight: 20, marginTop: 4 },
 });

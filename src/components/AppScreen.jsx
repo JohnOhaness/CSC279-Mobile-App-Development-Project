@@ -1,7 +1,8 @@
-import { ScrollView, StyleSheet, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../theme/colors";
 
+// Pass onRefresh (and refreshing) to let the user pull down to reload the screen.
 export default function AppScreen(props) {
   const insets = useSafeAreaInsets();
   const contentStyle = [styles.content, props.contentStyle];
@@ -13,6 +14,16 @@ export default function AppScreen(props) {
       <ScrollView
         contentContainerStyle={contentStyle}
         keyboardShouldPersistTaps="handled"
+        refreshControl={
+          props.onRefresh ? (
+            <RefreshControl
+              refreshing={props.refreshing === true}
+              onRefresh={props.onRefresh}
+              colors={[colors.primary]}
+              tintColor={colors.primary}
+            />
+          ) : undefined
+        }
       >
         {props.children}
       </ScrollView>

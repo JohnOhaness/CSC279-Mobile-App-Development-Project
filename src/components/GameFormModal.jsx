@@ -59,7 +59,8 @@ export default function GameFormModal({
   const [steamAppId, setSteamAppId] = useState(null);
   const [hours, setHours] = useState("");
   const [allAchievements, setAllAchievements] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(""); // a problem that isn't about one field
+  const [fieldErrors, setFieldErrors] = useState({}); // { title?, hours? }
   const [browsing, setBrowsing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [initial, setInitial] = useState(null); // starting values, to spot unsaved changes
@@ -78,6 +79,7 @@ export default function GameFormModal({
     setAllAchievements(start.allAchievements);
     setInitial(start);
     setError("");
+    setFieldErrors({});
     setBrowsing(false);
   }, [visible, game, settings.defaultStatus]);
 
@@ -116,7 +118,19 @@ export default function GameFormModal({
     if (discard) onClose();
   }
 
+  // Typing in a field clears that field's error.
+  function changeTitle(text) {
+    setTitle(text);
+    setFieldErrors((prev) => ({ ...prev, title: undefined }));
+  }
+
+  function changeHours(text) {
+    setHours(text);
+    setFieldErrors((prev) => ({ ...prev, hours: undefined }));
+  }
+
   function pickSteamGame(item) {
+    setFieldErrors((prev) => ({ ...prev, title: undefined }));
     setTitle(item.name);
     setPlatform("Steam");
     setCoverUrl(item.image);
@@ -126,10 +140,10 @@ export default function GameFormModal({
 
   async function handleSave() {
     if (saving) return;
-    if (title.trim().length === 0) {
-      setError("Please enter a title.");
-      return;
-    }
+    // Check every field first, so all problems show at once under their fields.
+    const problems = {};
+    if (title.trim().length === 0) problems.title = "Enter a title for this game.";
+    else if (title.trim().length > 200) problems.title = "Use at most 200 characters.";
     const input = hours.trim().replace(",", ".");
     const hoursPlayed = input ? Number(input) : null;
     if (
@@ -137,10 +151,13 @@ export default function GameFormModal({
       (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(input) ||
         !Number.isFinite(hoursPlayed))
     ) {
-      setError("Enter zero or a positive number of hours, such as 2.5.");
-      return;
+      problems.hours = "Enter zero or a positive number of hours, such as 2.5.";
+    } else if (hoursPlayed > 100000) {
+      problems.hours = "That's more hours than the app allows (100,000 max).";
     }
+    setFieldErrors(problems);
     setError("");
+    if (Object.keys(problems).length > 0) return;
     setSaving(true);
     try {
       await onSave({
@@ -154,8 +171,11 @@ export default function GameFormModal({
         steamAppId,
       });
     } catch (e) {
-      // e.g. a duplicate title or a lost connection: keep the form open with the message.
-      setError(e.message || "Could not save this game. Please try again.");
+      // Keep the form open with the message. 409 = this title is already in the
+      // library, so show it under Title; anything else (e.g. no connection) below.
+      const message = e.message || "Could not save this game. Please try again.";
+      if (e.status === 409) setFieldErrors({ title: message });
+      else setError(message);
     } finally {
       setSaving(false);
     }
@@ -191,10 +211,17 @@ export default function GameFormModal({
 
             <Text style={styles.label}>Title</Text>
             <AppTextInput
+              accessibilityLabel="Title"
               value={title}
-              onChangeText={setTitle}
+              onChangeText={changeTitle}
               placeholder="e.g. Elden Ring"
+              error={Boolean(fieldErrors.title)}
             />
+            {fieldErrors.title ? (
+              <Text accessibilityRole="alert" style={styles.fieldError}>
+                {fieldErrors.title}
+              </Text>
+            ) : null}
 
             <Text style={styles.label}>Platform</Text>
             <StatusChips
@@ -229,10 +256,16 @@ export default function GameFormModal({
             <AppTextInput
               accessibilityLabel="Hours played"
               value={hours}
-              onChangeText={setHours}
+              onChangeText={changeHours}
               keyboardType="decimal-pad"
               placeholder="Optional, e.g. 12.5"
+              error={Boolean(fieldErrors.hours)}
             />
+            {fieldErrors.hours ? (
+              <Text accessibilityRole="alert" style={styles.fieldError}>
+                {fieldErrors.hours}
+              </Text>
+            ) : null}
 
             <Text style={styles.label}>Notes</Text>
             <AppTextInput
@@ -241,7 +274,14 @@ export default function GameFormModal({
               placeholder="Optional"
             />
 
-            {error.length > 0 && <Text style={styles.error}>{error}</Text>}
+            {error.length > 0 && (
+              <Text accessibilityRole="alert" style={styles.error}>
+                {error}
+              </Text>
+            )}
+            {Object.values(fieldErrors).some(Boolean) && (
+              <Text style={styles.error}>Fix the highlighted fields above.</Text>
+            )}
 
             <AppButton
               text={saving ? "Saving..." : "Save"}
@@ -286,6 +326,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   error: { color: colors.status.dropped, marginTop: 8 },
+  fieldError: { color: colors.status.dropped, fontSize: 13, marginTop: -4 },
   saveButton: { marginTop: 20 },
   steamButton: { backgroundColor: colors.primaryLight },
 });
