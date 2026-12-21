@@ -40,8 +40,13 @@ router.post("/login", validate(loginSchema), async (req, res) => {
   res.json({ success: true, data: { user, token: signToken(user) } });
 });
 
-router.get("/me", requireAuth, (req, res) => {
-  res.json({ success: true, data: { user: req.user } });
+router.get("/me", requireAuth, async (req, res) => {
+  const user = await prisma.user.findUnique({
+    where: { id: req.user.id },
+    select: publicUser,
+  });
+  if (!user) throw new HttpError(401, "This account no longer exists.");
+  res.json({ success: true, data: { user } });
 });
 
 export default router;

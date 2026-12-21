@@ -33,7 +33,7 @@ export default function TabLayout() {
         tabBarInactiveTintColor: colors.textMuted,
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.primary,
-        tabBarButton: (props) => (
+        tabBarButton: ({ href, ...props }) => (
           <Pressable {...props} android_ripple={{ color: "transparent" }} />
         ),
         tabBarStyle: {

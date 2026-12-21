@@ -80,6 +80,7 @@ router.post("/", validate(createGameSchema), async (req, res) => {
     });
     res.status(201).json({ success: true, data: { game } });
   } catch (err) {
+    if (err.code === "P2003") throw new HttpError(401, "This account no longer exists.");
     throw duplicateTitle(err, req.body.title);
   }
 });

@@ -1,8 +1,7 @@
-import prisma from "../lib/prisma.js";
 import HttpError from "../utils/HttpError.js";
 import { verifyToken } from "../utils/token.js";
 
-export default async function requireAuth(req, res, next) {
+export default function requireAuth(req, res, next) {
   const header = req.get("Authorization") ?? "";
   const [scheme, token] = header.split(" ");
   if (scheme !== "Bearer" || !token) {
@@ -17,12 +16,11 @@ export default async function requireAuth(req, res, next) {
     throw new HttpError(401, expired ? "Your session has expired. Please log in again." : "Your login is no longer valid. Please log in again.");
   }
 
-  const user = await prisma.user.findUnique({
-    where: { id: Number(payload.sub) },
-    select: { id: true, email: true, createdAt: true },
-  });
-  if (!user) throw new HttpError(401, "This account no longer exists.");
+  const id = Number(payload.sub);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new HttpError(401, "Your login is no longer valid. Please log in again.");
+  }
 
-  req.user = user;
+  req.user = { id };
   next();
 }

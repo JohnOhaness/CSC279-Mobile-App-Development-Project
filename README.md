@@ -264,7 +264,7 @@ Every response uses the same JSON shape:
 
 1. **Register:** the password is validated and then hashed with **bcrypt** (10 salt rounds) before it is saved. Only the hash is stored, in `User.passwordHash`.
 2. **Login:** `bcrypt.compare` checks the entered password against the saved hash. If it matches, the API returns a **JWT** signed with `JWT_SECRET`. The token contains the user id (`sub`) and expires after `JWT_EXPIRES_IN`. A wrong email and a wrong password give the same `401` message, so nobody can use login to find out which emails are registered.
-3. **Token verification:** `backend/src/middleware/requireAuth.js` reads `Authorization: Bearer <token>` and verifies the signature and expiry with `jsonwebtoken`. It then loads the user from the database and makes it available as `req.user`. Every `/games` route uses this middleware.
+3. **Token verification:** `backend/src/middleware/requireAuth.js` reads `Authorization: Bearer <token>` and verifies the signature and expiry with `jsonwebtoken`. If the token is valid, the user id from the token (`sub`) is made available as `req.user.id`. The middleware doesn't query the database, so protected requests stay fast; the signature proves the token was issued by this server. Every `/games` and `/steam` route uses this middleware. `GET /auth/me`, which the app calls when it opens, also loads the user from the database, so a deleted account gets `401 This account no longer exists.`
 4. **Ownership check:** each game query includes the logged-in user's id, for example `prisma.game.findFirst({ where: { id, userId: req.user.id } })` in `findOwnGame()`. If the game belongs to someone else, the API returns `404 Game not found` before anything is changed. Changing the id in the URL therefore can't read, edit or delete another user's game. New games always get `userId` from the token, never from the request body.
 
    To show this with two accounts: log in as user B, then send `PUT /api/games/<id of user A's game>` with B's token. The response is `404`, and A's game is unchanged.
@@ -418,6 +418,7 @@ flowchart TD
 
 - **Settings** (region, news language, display name, default status) are stored on the device, not in the database, so they don't follow the user to another phone.
 - **Logout only affects the device.** JWTs are stateless, so a copied token stays valid until it expires (7 days by default). There are no refresh tokens and no server-side token revocation.
+- **Deleted accounts:** protected routes trust a valid token without checking the database, so a deleted account's token isn't rejected straight away. It can't do anything useful: its games are deleted with the account, adding a game returns `401`, and the app's start-up check (`GET /auth/me`) logs it out.
 - **No password reset or email verification.**
 - **Search in the app** filters the list already loaded from the API, so results appear instantly while typing. The server-side `?search=` and `?status=` filters exist but the Library screen doesn't use them.
 - **No pagination:** the whole library loads in one request, which is fine for personal libraries but not for very large ones.
