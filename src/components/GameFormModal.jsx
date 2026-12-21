@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -14,6 +14,7 @@ import { colors } from "../theme/colors";
 import AppButton from "./AppButton";
 import AppScreen from "./AppScreen";
 import AppTextInput from "./AppTextInput";
+import confirmAction from "./confirmAction";
 import StatusChips from "./StatusChips";
 import SteamBrowser from "./SteamBrowser";
 
@@ -27,6 +28,20 @@ const PLATFORMS = [
   "Mobile",
   "Other",
 ];
+
+// The values the form starts with: the game's current data, or an empty new game.
+function startingValues(game, defaultStatus) {
+  return {
+    title: game ? game.title : "",
+    platform: game ? game.platform : "",
+    notes: game ? game.notes : "",
+    status: game ? game.status : defaultStatus,
+    coverUrl: game ? game.coverUrl : null,
+    steamAppId: game ? (game.steamAppId ?? null) : null,
+    hours: game?.hoursPlayed == null ? "" : String(game.hoursPlayed),
+    allAchievements: game?.allAchievements === true,
+  };
+}
 
 export default function GameFormModal({
   visible,
@@ -47,20 +62,59 @@ export default function GameFormModal({
   const [error, setError] = useState("");
   const [browsing, setBrowsing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [initial, setInitial] = useState(null); // starting values, to spot unsaved changes
+  const confirming = useRef(false);
 
   useEffect(() => {
     if (!visible) return;
-    setTitle(game ? game.title : "");
-    setPlatform(game ? game.platform : "");
-    setNotes(game ? game.notes : "");
-    setStatus(game ? game.status : settings.defaultStatus);
-    setCoverUrl(game ? game.coverUrl : null);
-    setSteamAppId(game ? (game.steamAppId ?? null) : null);
-    setHours(game?.hoursPlayed == null ? "" : String(game.hoursPlayed));
-    setAllAchievements(game?.allAchievements === true);
+    const start = startingValues(game, settings.defaultStatus);
+    setTitle(start.title);
+    setPlatform(start.platform);
+    setNotes(start.notes);
+    setStatus(start.status);
+    setCoverUrl(start.coverUrl);
+    setSteamAppId(start.steamAppId);
+    setHours(start.hours);
+    setAllAchievements(start.allAchievements);
+    setInitial(start);
     setError("");
     setBrowsing(false);
   }, [visible, game, settings.defaultStatus]);
+
+  // True when something in the form differs from what it opened with. Text is
+  // compared trimmed, because that's how it is saved.
+  const hasChanges =
+    initial !== null &&
+    (title.trim() !== initial.title.trim() ||
+      platform !== initial.platform ||
+      notes.trim() !== initial.notes.trim() ||
+      status !== initial.status ||
+      coverUrl !== initial.coverUrl ||
+      steamAppId !== initial.steamAppId ||
+      hours.trim() !== initial.hours ||
+      (status === "completed" && allAchievements) !==
+        (initial.status === "completed" && initial.allAchievements));
+
+  // Cancel and the phone's back gesture: close straight away if nothing changed,
+  // otherwise ask before throwing the user's input away.
+  async function requestClose() {
+    if (saving || confirming.current) return;
+    if (!hasChanges) {
+      onClose();
+      return;
+    }
+    confirming.current = true;
+    const discard = await confirmAction({
+      title: "Discard changes?",
+      message: game
+        ? `Your changes to "${game.title}" won't be saved.`
+        : "This game hasn't been added yet. Your input will be lost.",
+      confirmText: "Discard",
+      cancelText: "Keep editing",
+    });
+    confirming.current = false;
+    if (discard) onClose();
+  }
 
   function pickSteamGame(item) {
     setTitle(item.name);
@@ -111,7 +165,7 @@ export default function GameFormModal({
     <Modal
       visible={visible}
       animationType="slide"
-      onRequestClose={browsing ? () => setBrowsing(false) : onClose}
+      onRequestClose={browsing ? () => setBrowsing(false) : requestClose}
     >
       {browsing ? (
         <SteamBrowser
@@ -197,7 +251,7 @@ export default function GameFormModal({
             />
             <AppButton
               text="Cancel"
-              onPress={onClose}
+              onPress={requestClose}
               style={{ backgroundColor: colors.textMuted }}
             />
             {game ? (
