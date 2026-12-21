@@ -16,7 +16,7 @@ export default async function requireAuth(req, res, next) {
     payload = verifyToken(token);
   } catch (err) {
     const expired = err.name === "TokenExpiredError";
-    throw new HttpError(401, expired ? "Your session has expired. Please log in again." : "Invalid login token.");
+    throw new HttpError(401, expired ? "Your session has expired. Please log in again." : "Your login is no longer valid. Please log in again.");
   }
 
   // Make sure the account in the token still exists.

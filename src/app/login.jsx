@@ -28,7 +28,7 @@ function checkForm({ creating, email, password, confirmation }) {
 }
 
 export default function LoginScreen() {
-  const { login, register } = useAuth();
+  const { login, register, logoutReason, clearLogoutReason } = useAuth();
   const [creating, setCreating] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -49,6 +49,7 @@ export default function LoginScreen() {
     const problem = checkForm({ creating, email, password, confirmation });
     setError(problem);
     if (problem) return;
+    clearLogoutReason(); // replaced by this attempt's result
     submitting.current = true;
     setBusy(true);
     try {
@@ -69,6 +70,12 @@ export default function LoginScreen() {
           <Text accessibilityRole="header" style={styles.title}>
             {creating ? "Create an account" : "Sign in"}
           </Text>
+          {logoutReason ? (
+            <View accessibilityRole="alert" style={styles.notice}>
+              <Text style={styles.noticeTitle}>You've been logged out</Text>
+              <Text style={styles.noticeText}>{logoutReason}</Text>
+            </View>
+          ) : null}
           <Text style={styles.label}>Email</Text>
           <AppTextInput accessibilityLabel="Email" value={email} onChangeText={setEmail}
             autoComplete="email" autoCapitalize="none" autoCorrect={false}
@@ -110,6 +117,17 @@ const styles = StyleSheet.create({
   hint: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
   error: { color: colors.status.dropped, marginVertical: 6 },
   submit: { marginTop: 16 },
+  notice: {
+    backgroundColor: colors.background,
+    borderColor: colors.status.dropped,
+    borderWidth: 1,
+    borderLeftWidth: 4,
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 8,
+  },
+  noticeTitle: { color: colors.status.dropped, fontWeight: "700", marginBottom: 2 },
+  noticeText: { color: colors.text, fontSize: 14, lineHeight: 20 },
   welcome: { color: colors.primary, textAlign: "center", fontSize: 19, fontWeight: "600", marginTop: 22 },
   link: { minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   linkText: { color: colors.primaryLight, fontWeight: "600", textAlign: "center" },

@@ -27,7 +27,7 @@ const LibraryContext = createContext(null);
 // Shares the logged-in user's games (loaded from the API) with every screen, so a change
 // made in the Library tab shows up straight away on Home, Profile, News and Deals.
 export function LibraryProvider({ children }) {
-  const { token, logout } = useAuth();
+  const { token, endSession } = useAuth();
   const [games, setGames] = useState([]);
   const [loaded, setLoaded] = useState(false); // true after the first successful load
   const [loading, setLoading] = useState(false);
@@ -48,12 +48,12 @@ export function LibraryProvider({ children }) {
       setGames(data.games.map(fromApi));
       setLoaded(true);
     } catch (e) {
-      if (e.status === 401) logout(); // token expired: back to the login screen
+      if (e.status === 401) endSession(e.message); // token expired: back to the login screen
       else setError(e.message);
     } finally {
       setLoading(false);
     }
-  }, [token, logout]);
+  }, [token, endSession]);
 
   useEffect(() => {
     refresh();
@@ -65,7 +65,7 @@ export function LibraryProvider({ children }) {
     try {
       return await request();
     } catch (e) {
-      if (e.status === 401) logout();
+      if (e.status === 401) endSession(e.message);
       if (e.status === 404) refresh();
       throw e;
     }
