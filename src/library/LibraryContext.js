@@ -32,6 +32,9 @@ export function LibraryProvider({ children }) {
   const [loaded, setLoaded] = useState(false); // true after the first successful load
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // A short confirmation ("Removed Hades.") shown on the Library screen, even when the
+  // action happened on another screen such as the game details page.
+  const [notice, setNotice] = useState(null); // { text, isError } or null
 
   const refresh = useCallback(async () => {
     if (!token) {
@@ -68,6 +71,15 @@ export function LibraryProvider({ children }) {
     }
   }
 
+  // GET /api/games/:id - the latest copy of one game. It also replaces that game in the
+  // shared list, so every screen shows the same data.
+  async function loadGame(id) {
+    const { game } = await call(() => gamesApi.fetchGame(token, id));
+    const loadedGame = fromApi(game);
+    setGames((prev) => prev.map((g) => (g.id === loadedGame.id ? loadedGame : g)));
+    return loadedGame;
+  }
+
   async function addGame(data) {
     const { game } = await call(() => gamesApi.createGame(token, toApi(data)));
     const added = fromApi(game);
@@ -93,6 +105,9 @@ export function LibraryProvider({ children }) {
     loading,
     error,
     refresh,
+    notice,
+    setNotice,
+    loadGame,
     addGame,
     updateGame,
     deleteGame,

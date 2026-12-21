@@ -33,6 +33,17 @@ function RootNavigator() {
             headerShadowVisible: false,
           }}
         />
+        <Stack.Screen
+          name="game/[id]"
+          options={{
+            headerShown: true,
+            title: "Game",
+            headerBackTitle: "Back",
+            headerStyle: { backgroundColor: colors.background },
+            headerTintColor: colors.primary,
+            headerShadowVisible: false,
+          }}
+        />
       </Stack.Protected>
 
       {/* Login lives outside the tabs, so no navbar is shown */}

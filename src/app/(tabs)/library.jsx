@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -8,7 +9,6 @@ import {
 } from "react-native";
 import AppButton from "../../components/AppButton";
 import AppTextInput from "../../components/AppTextInput";
-import confirmAction from "../../components/confirmAction";
 import GameCard from "../../components/GameCard";
 import GameFormModal from "../../components/GameFormModal";
 import StatusChips from "../../components/StatusChips";
@@ -18,21 +18,20 @@ import { colors } from "../../theme/colors";
 const FILTERS = ["all", ...STATUSES];
 
 export default function Library() {
-  const { games, loaded, loading, error, refresh, addGame, updateGame, deleteGame } =
-    useLibrary();
+  const router = useRouter();
+  const { games, loaded, loading, error, refresh, addGame, notice, setNotice } = useLibrary();
 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState(null); // the game being edited, or null when adding
-  const [notice, setNotice] = useState(null); // { text, isError } shown above the list
 
-  // Hide the confirmation message after a few seconds.
+  // Hide the confirmation message after a few seconds. It lives in LibraryContext so
+  // the details screen can leave one here after deleting a game.
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(null), 3500);
     return () => clearTimeout(timer);
-  }, [notice]);
+  }, [notice, setNotice]);
 
   const visibleGames = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -43,48 +42,15 @@ export default function Library() {
     });
   }, [games, query, filter]);
 
-  function openAdd() {
-    setEditing(null);
-    setFormOpen(true);
-  }
+  // Viewing, editing and deleting a game happen on its details screen.
+  const openDetails = (game) => router.push(`/game/${game.id}`);
 
-  function openEdit(game) {
-    setEditing(game);
-    setFormOpen(true);
-  }
-
-  function closeForm() {
-    setFormOpen(false);
-  }
-
-  // Called by the form. If the API rejects the change, the error is thrown back
+  // Called by the Add form. If the API rejects the game, the error is thrown back
   // to the form, which keeps the user's input and shows the message.
-  async function handleSave(data) {
-    if (editing) {
-      await updateGame(editing.id, data);
-      setNotice({ text: `Saved changes to "${data.title}".` });
-    } else {
-      await addGame(data);
-      setNotice({ text: `Added "${data.title}" to your library.` });
-    }
-    closeForm();
-  }
-
-  async function handleDelete(game) {
-    const confirmed = await confirmAction({
-      title: "Delete game?",
-      message: `"${game.title}" will be removed from your library.`,
-      confirmText: "Delete",
-    });
-    if (!confirmed) return;
-    try {
-      await deleteGame(game.id);
-      closeForm();
-      setNotice({ text: `Removed "${game.title}".` });
-    } catch (e) {
-      closeForm();
-      setNotice({ text: e.message, isError: true });
-    }
+  async function handleAdd(data) {
+    await addGame(data);
+    setNotice({ text: `Added "${data.title}" to your library.` });
+    setFormOpen(false);
   }
 
   // First load still running, or it failed before anything was shown.
@@ -126,7 +92,7 @@ export default function Library() {
         <StatusChips options={FILTERS} selected={filter} onSelect={setFilter} />
         <AppButton
           text="+ Add Game"
-          onPress={openAdd}
+          onPress={() => setFormOpen(true)}
           style={styles.addButton}
         />
         {banner ? (
@@ -143,7 +109,7 @@ export default function Library() {
         data={visibleGames}
         keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => (
-          <GameCard game={item} onPress={() => openEdit(item)} />
+          <GameCard game={item} onPress={() => openDetails(item)} />
         )}
         contentContainerStyle={styles.list}
         refreshing={loading}
@@ -159,10 +125,9 @@ export default function Library() {
 
       <GameFormModal
         visible={formOpen}
-        game={editing}
-        onClose={closeForm}
-        onSave={handleSave}
-        onDelete={handleDelete}
+        game={null}
+        onClose={() => setFormOpen(false)}
+        onSave={handleAdd}
       />
     </View>
   );

@@ -63,6 +63,7 @@ export default function Home() {
   const recent = useMemo(() => games.slice(0, 5), [games]);
 
   const openLibrary = () => router.push("/library");
+  const openGame = (game) => router.push(`/game/${game.id}`);
 
   if (!loaded) {
     return (
@@ -132,7 +133,7 @@ export default function Home() {
       <Section title="Currently Playing" onAction={openLibrary}>
         {playing.length > 0 ? (
           playing.map((game) => (
-            <GameCard key={game.id} game={game} onPress={openLibrary} />
+            <GameCard key={game.id} game={game} onPress={() => openGame(game)} />
           ))
         ) : (
           <Text style={styles.mutedText}>
@@ -143,7 +144,7 @@ export default function Home() {
 
       <Section title="Recently Added" onAction={openLibrary}>
         {recent.map((game) => (
-          <GameCard key={game.id} game={game} onPress={openLibrary} />
+          <GameCard key={game.id} game={game} onPress={() => openGame(game)} />
         ))}
       </Section>
 
